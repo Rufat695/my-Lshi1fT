@@ -1,0 +1,73 @@
+package com.iqoo.myemu
+
+import java.io.BufferedReader
+import java.io.File
+import java.io.InputStreamReader
+import kotlin.concurrent.thread
+
+class EmuRunner(
+    private val filesDir: File,
+    private val nativeLibDir: String,
+    private val onLog: (String) -> Unit,
+    private val onExit: (Int) -> Unit
+) {
+    @Volatile
+    private var process: Process? = null
+
+    fun launch(config: EmuConfig) {
+        stop()
+        val box64Bin = File(filesDir, "bin/box64")
+        val wineBin = File(filesDir, "wine/bin/wine64")
+
+        if (!box64Bin.exists() || !wineBin.exists()) {
+            onLog("Ошибка: положи bin/box64 и wine/bin/wine64 в ${filesDir.absolutePath}")
+            onExit(-1)
+            return
+        }
+
+        box64Bin.setExecutable(true)
+        wineBin.setExecutable(true)
+
+        val command = listOf(
+            box64Bin.absolutePath,
+            wineBin.absolutePath,
+            "explorer",
+            "/desktop=shell,${config.resolution}",
+            config.exePath
+        )
+
+        thread(name = "emu-process") {
+            try {
+                val pb = ProcessBuilder(command)
+                    .directory(File(config.rootfsDir))
+                    .redirectErrorStream(true)
+
+                val env = pb.environment()
+                env.putAll(config.toEnvMap(nativeLibDir))
+
+                onLog("Старт: ${command.joinToString(" ")}")
+                val proc = pb.start()
+                process = proc
+
+                BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
+                    var line: String?
+                    while (reader.readLine().also { line = it } != null) {
+                        onLog(line!!)
+                    }
+                }
+
+                val code = proc.waitFor()
+                onLog("Процесс завершился с кодом: $code")
+                onExit(code)
+            } catch (e: Exception) {
+                onLog("Сбой запуска: ${e.message}")
+                onExit(-2)
+            }
+        }
+    }
+
+    fun stop() {
+        process?.destroy()
+        process = null
+    }
+}
