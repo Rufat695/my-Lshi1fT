@@ -22,9 +22,6 @@ jobs:
         with:
           gradle-version: 8.10.2
 
-      - name: Build APK
-        run: gradle assembleDebug --stacktrace
-
       - name: Install ARM64 cross-compiler
         run: |
           sudo apt-get update
@@ -41,8 +38,12 @@ jobs:
             -DARM_DYNAREC=ON \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build box64-build -j"$(nproc)"
-          mkdir -p runtime/bin runtime/wine runtime/rootfs
+          mkdir -p app/src/main/jniLibs/arm64-v8a runtime/bin runtime/wine runtime/rootfs
+          cp box64-build/box64 app/src/main/jniLibs/arm64-v8a/libbox64.so
           cp box64-build/box64 runtime/bin/box64
+
+      - name: Build APK
+        run: gradle assembleDebug --stacktrace
 
       - name: Download Wine WoW64 and pack runtime zip
         run: |
