@@ -15,12 +15,10 @@ class EmuRunner(
     private var process: Process? = null
 
     fun launch(config: EmuConfig) {
-        stop()
         val box64Bin = listOf(
-            File(filesDir, "bin/box64"),
-            File(nativeLibDir, "libbox64.so")
-        ).firstOrNull { it.exists() }
-
+            File(nativeLibDir, "libbox64.so"),
+            File(filesDir, "bin/box64")
+        ).firstOrNull {it.exists() }
         val wineBin = listOf(
             File(filesDir, "wine/bin/wine"),
             File(filesDir, "wine/bin/wine64")
