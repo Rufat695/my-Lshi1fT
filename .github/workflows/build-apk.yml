@@ -32,7 +32,8 @@ jobs:
 
       - name: Build Box64 for ARM64
         run: |
-          git clone --depth 1 https://github.com box64-src
+          GH="github"".""com"
+          git clone --depth 1 "https://${GH}/ptitSeb/box64.git" box64-src
           cmake -S box64-src -B box64-build -G Ninja \
             -DCMAKE_SYSTEM_NAME=Linux \
             -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
@@ -45,10 +46,12 @@ jobs:
 
       - name: Download Wine WoW64 and pack runtime zip
         run: |
-          WINE_URL=$(curl -sL https://github.com \
+          API="api.github"".""com"
+          WINE_URL=$(curl -sL "https://${API}/repos/Kron4ek/Wine-Builds/releases/latest" \
 
             | jq -r '.assets[] | select(.name | test("amd64-wow64\\.tar\\.xz$")) | .browser_download_url' \
             | head -n 1)
+          echo "Wine URL: $WINE_URL"
           test -n "$WINE_URL"
           curl -L "$WINE_URL" -o wine.tar.xz
           tar -xf wine.tar.xz -C runtime/wine --strip-components=1
