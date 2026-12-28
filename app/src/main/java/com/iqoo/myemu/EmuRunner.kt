@@ -35,14 +35,27 @@ class EmuRunner(
         box64Bin.setExecutable(true)
         wineBin.setExecutable(true)
 
-        val command = listOf(
-            box64Bin.absolutePath,
-            wineBin.absolutePath,
-            "explorer",
-            "/desktop=shell,${config.resolution}",
-            config.exePath
-        )
-
+        val ldLoader = File(nativeLibDir, "libld-linux.so")
+        val command = if (ldLoader.exists()) {
+            listOf(
+                ldLoader.absolutePath,
+                "--library-path",
+                "$nativeLibDir:${config.rootfsDir}/usr/lib/aarch64-linux-gnu",
+                box64Bin.absolutePath,
+                wineBin.absolutePath,
+          "explorer",
+                "/desktop=shell,${config.resolution}",
+                config.exePath
+            )
+        } else {
+            listOf(
+                box64Bin.absolutePath,
+                wineBin.absolutePath,
+                "explorer",
+                "/desktop=shell,${config.resolution}",
+                config.exePath
+            )
+        }
         thread(name = "emu-process") {
             try {
                 val pb = ProcessBuilder(command)
