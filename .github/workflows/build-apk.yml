@@ -25,18 +25,34 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Prepare runtime zip (Wine WoW64 + Box64)
+      - name: Install ARM64 cross-compiler
         run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu zip xz-utils jq
+
+      - name: Build Box64 for ARM64
+        run: |
+          git clone --depth 1 https://github.com box64-src
+          cmake -S box64-src -B box64-build -G Ninja \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+            -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+            -DARM_DYNAREC=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build box64-build -j"$(nproc)"
           mkdir -p runtime/bin runtime/wine runtime/rootfs
+          cp box64-build/box64 runtime/bin/box64
+
+      - name: Download Wine WoW64 and pack runtime zip
+        run: |
           WINE_URL=$(curl -sL https://github.com \
 
-            | grep -oE 'https://[^"]+wow64[^"]*\.tar\.xz' | head -n 1)
-          if [ -n "$WINE_URL" ]; then
-            curl -L "$WINE_URL" -o wine.tar.xz
-            tar -xf wine.tar.xz -C runtime/wine --strip-components=1
-          fi
-          curl -L https://github.com -o box64.tar.gz
-          cd runtime && zip -r ../runtime-arm64.zip .
+            | jq -r '.assets[] | select(.name | test("amd64-wow64\\.tar\\.xz$")) | .browser_download_url' \
+            | head -n 1)
+          test -n "$WINE_URL"
+          curl -L "$WINE_URL" -o wine.tar.xz
+          tar -xf wine.tar.xz -C runtime/wine --strip-components=1
+          (cd runtime && zip -r ../runtime-arm64.zip .)
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
