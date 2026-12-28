@@ -27,7 +27,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu zip xz-utils jq
 
-      - name: Build Box64 for ARM64
+      - name: Build Box64 and copy ARM64 glibc loader
         run: |
           GH="github"".""com"
           git clone --depth 1 "https://${GH}/ptitSeb/box64.git" box64-src
@@ -41,6 +41,13 @@ jobs:
           mkdir -p app/src/main/jniLibs/arm64-v8a runtime/bin runtime/wine runtime/rootfs
           cp box64-build/box64 app/src/main/jniLibs/arm64-v8a/libbox64.so
           cp box64-build/box64 runtime/bin/box64
+          SYSROOT="/usr/aarch64-linux-gnu/lib"
+          cp -L "$SYSROOT/ld-linux-aarch64.so.1" app/src/main/jniLibs/arm64-v8a/libld-linux.so
+          for lib in libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libgcc_s.so.1; do
+            if [ -e "$SYSROOT/$lib" ]; then
+              cp -L "$SYSROOT/$lib" "app/src/main/jniLibs/arm64-v8a/$lib"
+            fi
+          done
 
       - name: Build APK
         run: gradle assembleDebug --stacktrace
