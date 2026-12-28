@@ -44,7 +44,7 @@ jobs:
           mkdir -p runtime/bin runtime/wine runtime/rootfs
           cp box64-build/box64 runtime/bin/box64
 
-       - name: Download Wine WoW64 and pack runtime zip
+      - name: Download Wine WoW64 and pack runtime zip
         run: |
           API="api.github"".""com"
           curl -sL "https://${API}/repos/Kron4ek/Wine-Builds/releases/latest" -o wine-release.json
@@ -54,6 +54,7 @@ jobs:
           curl -L "$WINE_URL" -o wine.tar.xz
           tar -xf wine.tar.xz -C runtime/wine --strip-components=1
           (cd runtime && zip -r ../runtime-arm64.zip .)
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
