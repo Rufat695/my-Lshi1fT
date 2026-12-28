@@ -16,11 +16,20 @@ class EmuRunner(
 
     fun launch(config: EmuConfig) {
         stop()
-        val box64Bin = File(filesDir, "bin/box64")
-        val wineBin = File(filesDir, "wine/bin/wine64")
+        val box64Bin = listOf(
+            File(filesDir, "bin/box64"),
+            File(nativeLibDir, "libbox64.so")
+        ).firstOrNull { it.exists() }
 
-        if (!box64Bin.exists() || !wineBin.exists()) {
-            onLog("Ошибка: положи bin/box64 и wine/bin/wine64 в ${filesDir.absolutePath}")
+        val wineBin = listOf(
+            File(filesDir, "wine/bin/wine"),
+            File(filesDir, "wine/bin/wine64")
+        ).firstOrNull { it.exists() }
+
+        if (box64Bin == null || wineBin == null) {
+            val wineDirList = File(filesDir, "wine/bin").list()?.joinToString(", ") ?: "пусто"
+            onLog("box64 найден: ${box64Bin != null}")
+            onLog("wine/bin содержимое: $wineDirList")
             onExit(-1)
             return
         }
